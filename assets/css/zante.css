@@ -3221,3 +3221,8 @@ html .announce [data-drop-icon] { color: #E7C9DA; }
   .band3 .band3-note { background: none; border: 0; padding: 0; font-style: italic; opacity: .92; }
   .band3 .band3-line { line-height: 1.3; }
 }
+
+/* ===== SEO pass: the short "about the wigs" text on the home page ===== */
+.seo3 { display: grid; gap: 12px; max-width: 72ch; color: var(--ink-2); line-height: 1.7; }
+.seo3 p { margin: 0; }
+.seo3 a { color: inherit; text-underline-offset: 3px; }
