@@ -1,4 +1,22 @@
-# Zante Hair: draft homepage and logo system
+# Zante Beauty website (zantebeauty.co.za)
+
+The live online store for Zante Beauty's kinky straight Half Wig and U-Part Wig. Plain HTML, CSS and JavaScript, built by one Python script and published with GitHub Pages from the `gh-pages` branch.
+
+| Task | Command or file |
+| --- | --- |
+| Edit a page | `src/pages/<page>.html` (the shared head, header and footer are in `tools/build.py`) |
+| Build every page | `python3 tools/build.py` |
+| Check SEO on every page | `python3 tools/seo_check.py` |
+| Publish to the live site | `bash tools/deploy.sh "what changed"` |
+| SEO method and checklist (reusable for other sites) | `docs/SEO-PLAYBOOK.md` |
+| Search Console and Bing verification codes, social profile links | top of `tools/build.py` (`GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`, `SOCIAL`) |
+| Card payments (Yoco through Supabase) | `supabase/README.md` |
+
+The notes below describe the first draft of the site and are kept for history. The live site is indexable (it is not a draft and does not use noindex).
+
+---
+
+## History: draft homepage and logo system
 
 A high-end, animation-rich homepage mock-up for **Zante Hair**, a South African women's hair brand selling virgin human hair bundles, HD lace closures and frontals, and glueless wigs. It also includes a redesigned logo system.
 

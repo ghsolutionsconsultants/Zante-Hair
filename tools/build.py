@@ -1,4 +1,5 @@
-import re
+import ast, html as _html, json, re, subprocess
+from datetime import date
 """Build the Zante Beauty pages.
 
 Every page shares one head, header, footer, bag and review form. Only the page body differs.
@@ -24,26 +25,50 @@ NAV = [
 
 PAGES = {
     # file: (body source, <title>, meta description, active nav file)
-    'index.html': ('index.html', 'Zante Beauty | Kinky Straight Half Wigs and U-Part Wigs, South Africa', 'Kinky straight Half Wigs and U-Part Wigs in 100% virgin human hair. Removable, no glue or lace, pre-washed before dispatch. Delivered across South Africa.', None),
-    'half-wig.html': ('half-wig.html', 'The Half Wig | Kinky Straight Human Hair Half Wig | Zante Beauty', 'The Zante Half Wig: a kinky straight half wig in 100% virgin human hair that blends with your own hairline. 10 to 22 inches, from R2 900. Delivered in South Africa.', 'half-wig.html'),
-    'u-part-wig.html': ('u-part-wig.html', 'The U-Part Wig | Kinky Straight Human Hair U-Part Wig | Zante Beauty', 'The Zante U-Part Wig: a kinky straight U-part wig in 100% virgin human hair for a natural parting with your leave-out. 10 to 22 inches, from R3 000.', 'u-part-wig.html'),
-    'shop.html': ('shop.html', 'Shop Kinky Straight Wigs | Zante Beauty', 'Shop the Zante Half Wig and U-Part Wig: kinky straight, 100% virgin human hair, 180% density, 10 to 22 inches. Pay by card or order on WhatsApp.', 'shop.html'),
-    'hair-drop.html': ('hair-drop.html', 'Seasonal Drops: Order Dates and Delivery | Zante Beauty', 'How Zante Seasonal Drops work: order by the first or third Monday at 18:00 and get your wig in 3 to 4 weeks, with Aramex, PAXI or PostNet delivery.', 'hair-drop.html'),
-    'hair-guide.html': ('hair-guide.html', 'Half Wig or U-Part Wig? The Zante Hair Guide | Zante Beauty', 'Half Wig or U-Part Wig? Find your style and learn about our kinky straight texture, 180% density, true-to-length sizing and the Zante Ready Ritual.', 'hair-guide.html'),
-    'our-story.html': ('our-story.html', 'Our Story | Zante Beauty', 'Born from a name, built around her: how Zama and Asante became Zante, a South African brand of kinky straight wigs made to complement your natural hair.', 'our-story.html'),
-    'privacy.html': ('privacy.html', 'Privacy Policy | Zante Beauty', 'How Zante Beauty collects, uses and protects your personal information under POPIA.', None),
-    'terms.html': ('terms.html', 'Terms and Conditions | Zante Beauty', 'Zante Beauty terms and conditions, in line with the South African Consumer Protection Act and ECTA: orders, cancellations, the 7-day cooling-off period, returns and refunds.', None),
+    # Titles: the words people search for first, the brand last, about 60 characters. Descriptions: about 150 characters.
+    'index.html': ('index.html', 'Kinky Straight Half Wigs & U-Part Wigs, South Africa | Zante Beauty', 'Kinky straight Half Wigs and U-Part Wigs in 100% virgin human hair. Glueless, no lace, removable and pre-washed. From R2 900, delivered across South Africa.', None),
+    'half-wig.html': ('half-wig.html', 'Kinky Straight Half Wig, Glueless 100% Human Hair | Zante Beauty', 'The Zante Half Wig: a glueless kinky straight half wig in 100% virgin human hair that blends with your own hairline. 10 to 22 inches, from R2 900.', 'half-wig.html'),
+    'u-part-wig.html': ('u-part-wig.html', 'Kinky Straight U-Part Wig, Glueless 100% Human Hair | Zante Beauty', 'The Zante U-Part Wig: a glueless kinky straight U-part wig in 100% virgin human hair, for a natural middle or side parting. 10 to 22 inches, from R3 000.', 'u-part-wig.html'),
+    'shop.html': ('shop.html', 'Shop Kinky Straight Human Hair Wigs Online | Zante Beauty', 'Shop the Zante Half Wig and U-Part Wig: kinky straight, 100% virgin human hair, 180% density, 10 to 22 inches. Pay by card. Delivered across South Africa.', 'shop.html'),
+    'hair-drop.html': ('hair-drop.html', 'Wig Delivery, Order Dates and Seasonal Drops | Zante Beauty', 'Order by the first or third Monday at 18:00 and get your Zante wig in 3 to 4 weeks. Aramex, PAXI and PostNet delivery across South Africa, with order updates.', 'hair-drop.html'),
+    'hair-guide.html': ('hair-guide.html', 'Half Wig vs U-Part Wig: Which Is Right for You? | Zante Beauty', 'Half Wig or U-Part Wig? Compare leave-out, parting and styling, see our kinky straight texture up close, and learn how to silk press your unit at home.', 'hair-guide.html'),
+    'our-story.html': ('our-story.html', 'Our Story: Born From a Mother and Daughter Bond | Zante Beauty', 'Zante Beauty began in 2021 with a mother and daughter, Zama and Asante. We make kinky straight wigs that work with your natural texture. Read our story.', 'our-story.html'),
+    'privacy.html': ('privacy.html', 'Privacy Policy (POPIA) | Zante Beauty', 'How Zante Beauty collects, uses and protects your personal information under POPIA.', None),
+    'terms.html': ('terms.html', 'Terms and Conditions | Zante Beauty', 'Zante Beauty terms and conditions under the Consumer Protection Act and ECTA: orders, cancellations, the 7-day cooling-off period, returns and refunds.', None),
     'order.html': ('order.html', 'Your order · Zante Beauty', 'Your Zante Beauty order and payment.', None),
     'pay.html': ('pay.html', 'Secure payment · Zante Beauty', 'Taking you to the secure Yoco payment page.', None),
     'test-payment.html': ('test-payment.html', 'Payment test · Zante Beauty', 'Test item for card payments.', None),   # TEST PRODUCT
     '404.html': ('404.html', 'Page not found | Zante Beauty', 'This page could not be found.', None),
-    'faqs.html': ('faqs.html', 'FAQs: Wigs, Delivery and Returns | Zante Beauty', 'Answers about Zante kinky straight wigs: styling, care, ordering, Seasonal Drops, delivery options, card payments and returns.', 'faqs.html'),
+    'faqs.html': ('faqs.html', 'Wig FAQs: Styling, Silk Press, Delivery and Returns | Zante Beauty', 'Answers about Zante kinky straight wigs: Half Wig or U-Part, 100% human hair, silk pressing, true length, delivery options and returns.', 'faqs.html'),
+}
+
+# ---------- search engine settings ----------
+# Search Console / Bing Webmaster Tools, "HTML tag" method: paste only the content="..." code here, then rebuild and deploy.
+GOOGLE_SITE_VERIFICATION = ''
+BING_SITE_VERIFICATION = ''
+# The brand's social profiles, full URLs. Search engines use them to link the brand to its profiles (schema.org sameAs).
+SOCIAL = []   # e.g. ['https://www.instagram.com/<handle>', 'https://www.tiktok.com/@<handle>']
+# Fonts are served from this site (assets/fonts), so there is no request to Google's font servers.
+FONT_CSS = re.sub(r'\s+', ' ', (ROOT / 'assets' / 'fonts' / 'fonts.css').read_text()).strip()
+PRELOAD = {   # the first large photo on the page, fetched early so it shows sooner (Largest Contentful Paint)
+    'index.html': ('n-hero-half', '(max-width: 760px) 46vw, 530px'),
+    'half-wig.html': ('n-ph-1', '(max-width: 860px) 100vw, 560px'),
+    'u-part-wig.html': ('n-pu-1', '(max-width: 860px) 100vw, 560px'),
 }
 
 ICON_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
 
 
-def head(title, desc):
+def head(title, desc, out=''):
+    verify = ''.join([
+        f'\n<meta name="google-site-verification" content="{GOOGLE_SITE_VERIFICATION}">' if GOOGLE_SITE_VERIFICATION else '',
+        f'\n<meta name="msvalidate.01" content="{BING_SITE_VERIFICATION}">' if BING_SITE_VERIFICATION else ''])
+    pre = ''
+    if out in PRELOAD:
+        img, sizes = PRELOAD[out]
+        pre = ('\n<link rel="preload" as="image" type="image/webp" fetchpriority="high" '
+               f'imagesrcset="assets/img/{img}-360.webp 360w, assets/img/{img}-600.webp 600w, assets/img/{img}-1000.webp 1000w" imagesizes="{sizes}">')
+    desc = _html.escape(desc)
     return f'''<!doctype html>
 <html lang="en-ZA" data-mode="light">
 <head>
@@ -52,12 +77,12 @@ def head(title, desc):
 <title>{title}</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="description" content="{desc}">
+<meta name="description" content="{desc}">{verify}
 <meta name="theme-color" content="#FAF7F5">
 <link rel="icon" type="image/svg+xml" href="assets/brand/zante-app-icon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Fredoka:wght@600&family=DM+Sans:opsz,wght@9..40,400..600&display=swap">
+<link rel="preload" href="/assets/fonts/dm-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/cormorant-garamond-normal-latin.woff2" as="font" type="font/woff2" crossorigin>{pre}
+<style>{FONT_CSS}</style>
 <link rel="stylesheet" href="assets/css/zante.css">
 <script>
   /* Supabase keys go here once the project exists. Empty = reviews are kept on this device only. */
@@ -344,10 +369,73 @@ OG_ALT = {
     'og-half-wig.jpg': 'The Zante Half Wig, kinky straight human hair, from R2 900',
     'og-u-part-wig.jpg': 'The Zante U-Part Wig, kinky straight human hair, from R3 000',
 }
-PRODUCT_LD = {   # page: (name, sku, low, high, photos)
-    'half-wig.html': ('The Half Wig', 'ZB-HALF', 2900, 3900, ['n-ph-1', 'n-ph-2', 'n-ph-3']),
-    'u-part-wig.html': ('The U-Part Wig', 'ZB-UPART', 3000, 4000, ['n-pu-1', 'n-pu-2', 'n-pu-3']),
+NAMES = {   # page: short name for breadcrumbs
+    'index.html': 'Home', 'half-wig.html': 'The Half Wig', 'u-part-wig.html': 'The U-Part Wig', 'shop.html': 'Shop',
+    'hair-drop.html': 'Seasonal Drops', 'hair-guide.html': 'Hair Guide', 'our-story.html': 'Our Story', 'faqs.html': 'FAQs',
+    'privacy.html': 'Privacy Policy', 'terms.html': 'Terms and Conditions',
 }
+PAGE_TYPE = {'faqs.html': 'FAQPage', 'our-story.html': 'AboutPage', 'shop.html': 'CollectionPage'}
+PRODUCT_LD = {   # page: (product id in assets/js/app.js, name, product group id)
+    'half-wig.html': ('halfwig', 'The Half Wig', 'ZB-HALF'),
+    'u-part-wig.html': ('upart', 'The U-Part Wig', 'ZB-UPART'),
+}
+# Returns as set out in the terms (clause 8): 7 days, unworn with seals intact, the customer pays the return courier.
+RETURN_POLICY = {
+    '@type': 'MerchantReturnPolicy', 'applicableCountry': 'ZA', 'returnPolicyCountry': 'ZA',
+    'returnPolicyCategory': 'https://schema.org/MerchantReturnFiniteReturnWindow', 'merchantReturnDays': 7,
+    'returnMethod': 'https://schema.org/ReturnByMail', 'returnFees': 'https://schema.org/ReturnFeesCustomerResponsibility',
+    'itemCondition': 'https://schema.org/NewCondition', 'merchantReturnLink': SITE + '/terms#t-cooling',
+}
+
+
+def shipping(rate, days_min, days_max):
+    """Made to order: up to 2 weeks to the drop cut-off, then 3 to 4 weeks before dispatch (terms, clause 5)."""
+    return {'@type': 'OfferShippingDetails',
+            'shippingRate': {'@type': 'MonetaryAmount', 'value': rate, 'currency': 'ZAR'},
+            'shippingDestination': {'@type': 'DefinedRegion', 'addressCountry': 'ZA'},
+            'deliveryTime': {'@type': 'ShippingDeliveryTime',
+                             'handlingTime': {'@type': 'QuantitativeValue', 'minValue': 21, 'maxValue': 42, 'unitCode': 'DAY'},
+                             'transitTime': {'@type': 'QuantitativeValue', 'minValue': days_min, 'maxValue': days_max, 'unitCode': 'DAY'}}}
+
+
+SHIPPING = [shipping(90, 1, 3), shipping(60, 7, 9)]   # Aramex store to your door; PAXI store to store (the cheapest)
+
+
+def app_js():
+    return (ROOT / 'assets' / 'js' / 'app.js').read_text()
+
+
+def app_prices(pid):
+    """Lengths and prices from assets/js/app.js, so the search data always matches the shop."""
+    js = app_js()
+    lens = [int(x) for x in re.search(r'var L = \[([0-9, ]+)\]', js).group(1).split(',')]
+    m = re.search(r"\{ id: '" + pid + r"'.*?opts: lens\(L, \[([0-9, ]+)\]\)", js, re.S)
+    return list(zip(lens, [int(x) for x in m.group(1).split(',')]))
+
+
+def app_faqs():
+    """The FAQ list from assets/js/app.js (one place to edit), with its group names and icons."""
+    js = app_js()
+    faqs = ast.literal_eval(re.search(r'var FAQS = (\[.*?\n  \]);', js, re.S).group(1))
+    icons = json.loads(re.search(r'var FAQ_ICON = (\{.*?\});', js).group(1))
+    groups = ast.literal_eval(re.search(r'var GROUPS = (\[.*?\]);', js).group(1))
+    return faqs, icons, groups
+
+
+def faq_html():
+    """The same markup app.js builds, written into the page so search engines read it without running JavaScript."""
+    faqs, icons, groups = app_faqs()
+    e = lambda t: _html.escape(t, quote=False)
+    item = lambda q: f'<details class="faq-item"><summary>{e(q[0])}</summary><p>{e(q[1])}</p></details>'
+    body = ''.join(f'<div class="faq-group" id="faq-{g}"><h2 class="h3 faq-gh">{icons.get(g, "")}{e(t)}</h2><div class="faq-list">'
+                   + ''.join(item(q) for q in faqs if q[2] == g) + '</div></div>' for g, t in groups)
+    jump = ''.join(f'<a class="chip" href="#faq-{g}">{e(t)}</a>' for g, t in groups) + '<a class="chip" href="#returns">Returns</a>'
+    return body, jump
+
+
+def page_text(src, cls):
+    m = re.search(r'<p class="' + cls + r'">(.*?)</p>', (SRC / src).read_text(), re.S)
+    return re.sub(r'\s+', ' ', _html.unescape(re.sub(r'<[^>]+>', '', m.group(1)))).strip() if m else ''
 
 
 def esc_attr(v):
@@ -355,7 +443,6 @@ def esc_attr(v):
 
 
 def seo_block(out, title, desc):
-    import json
     url = SITE + clean_path(out[:-5])
     img, og_title = OG.get(out, ('og-home.jpg', title))
     img_url = f'{SITE}/assets/img/og/{img}'
@@ -379,50 +466,97 @@ def seo_block(out, title, desc):
         f'<meta name="twitter:image" content="{img_url}">',
         '<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">',
     ]
-    graph = [
-        {'@type': 'Organization', '@id': SITE + '/#org', 'name': 'Zante Beauty', 'legalName': 'Zamasante Suppliers (Pty) Ltd',
-         'url': SITE + '/', 'logo': SITE + '/assets/brand/png/zante-logo-primary.png', 'image': SITE + '/assets/img/og/og-home.jpg',
-         'email': 'zantebeauty@outlook.com', 'telephone': '+27686954639', 'areaServed': 'ZA',
-         'contactPoint': {'@type': 'ContactPoint', 'contactType': 'customer service', 'telephone': '+27686954639',
-                          'email': 'zantebeauty@outlook.com', 'areaServed': 'ZA', 'availableLanguage': ['English']}},
-        {'@type': 'WebSite', '@id': SITE + '/#website', 'url': SITE + '/', 'name': 'Zante Beauty', 'inLanguage': 'en-ZA',
-         'publisher': {'@id': SITE + '/#org'}},
-    ]
+    org = {'@type': 'OnlineStore', '@id': SITE + '/#org', 'name': 'Zante Beauty', 'alternateName': 'Zante',
+           'legalName': 'Zamasante Suppliers (Pty) Ltd', 'foundingDate': '2021',
+           'description': 'South African online store for kinky straight Half Wigs and U-Part Wigs in 100% virgin human hair.',
+           'url': SITE + '/', 'logo': SITE + '/assets/brand/png/zante-logo-primary.png', 'image': SITE + '/assets/img/og/og-home.jpg',
+           'email': 'zantebeauty@outlook.com', 'telephone': '+27686954639',
+           'areaServed': {'@type': 'Country', 'name': 'South Africa'},
+           'contactPoint': {'@type': 'ContactPoint', 'contactType': 'customer service', 'telephone': '+27686954639',
+                            'email': 'zantebeauty@outlook.com', 'areaServed': 'ZA', 'availableLanguage': ['English']},
+           'hasMerchantReturnPolicy': RETURN_POLICY}
+    if SOCIAL:
+        org['sameAs'] = SOCIAL
+    graph = [org, {'@type': 'WebSite', '@id': SITE + '/#website', 'url': SITE + '/', 'name': 'Zante Beauty', 'alternateName': 'Zante',
+                   'inLanguage': 'en-ZA', 'publisher': {'@id': SITE + '/#org'}}]
+    page = {'@type': PAGE_TYPE.get(out, 'WebPage'), '@id': url + '#webpage', 'url': url, 'name': title, 'description': desc,
+            'inLanguage': 'en-ZA', 'isPartOf': {'@id': SITE + '/#website'},
+            'primaryImageOfPage': {'@type': 'ImageObject', 'url': img_url}}
+    if out == 'index.html':
+        page['about'] = {'@id': SITE + '/#org'}
+    elif out in NAMES:
+        page['breadcrumb'] = {'@id': url + '#breadcrumb'}
+        graph.append({'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': SITE + '/'},
+            {'@type': 'ListItem', 'position': 2, 'name': NAMES[out], 'item': url}]})
+    if out == 'faqs.html':
+        page['mainEntity'] = [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a, _g in app_faqs()[0]]
     if is_product:
-        name, sku, low, high, photos = PRODUCT_LD[out]
-        tags += [f'<meta property="product:price:amount" content="{low}">', '<meta property="product:price:currency" content="ZAR">']
-        graph += [
-            {'@type': 'Product', 'name': name, 'sku': sku, 'description': desc, 'brand': {'@type': 'Brand', 'name': 'Zante Beauty'},
-             'image': [f'{SITE}/assets/img/{ph}.jpg' for ph in photos], 'material': '100% virgin human hair', 'category': 'Wigs',
-             'offers': {'@type': 'AggregateOffer', 'priceCurrency': 'ZAR', 'lowPrice': str(low), 'highPrice': str(high), 'offerCount': '7',
-                        'availability': 'https://schema.org/InStock', 'url': url, 'seller': {'@id': SITE + '/#org'}}},
-            {'@type': 'BreadcrumbList', 'itemListElement': [
-                {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': SITE + '/'},
-                {'@type': 'ListItem', 'position': 2, 'name': name, 'item': url}]},
-        ]
+        pid, name, group_id = PRODUCT_LD[out]
+        prices = app_prices(pid)
+        photos = re.findall(r'data-img="(n-[a-z0-9-]+)"', (SRC / out).read_text())
+        images = [f'{SITE}/assets/img/{ph}.jpg' for ph in photos]
+        tags += [f'<meta property="product:price:amount" content="{min(p for _l, p in prices)}">', '<meta property="product:price:currency" content="ZAR">']
+        page['mainEntity'] = {'@id': url + '#product'}
+        graph.append({
+            '@type': 'ProductGroup', '@id': url + '#product', 'name': name, 'url': url, 'productGroupID': group_id,
+            'description': page_text(out, 'pp-what') or desc, 'brand': {'@type': 'Brand', 'name': 'Zante Beauty'},
+            'image': images, 'material': '100% virgin human hair', 'category': 'Wigs', 'variesBy': ['https://schema.org/size'],
+            'hasVariant': [{
+                '@type': 'Product', 'sku': f'{group_id}-{length}', 'name': f'{name}, {length} inch', 'size': f'{length} inch',
+                'image': images[0], 'description': desc,
+                'offers': {'@type': 'Offer', 'url': f'{url}?length={length}', 'priceCurrency': 'ZAR', 'price': str(price),
+                           'availability': 'https://schema.org/InStock', 'itemCondition': 'https://schema.org/NewCondition',
+                           'shippingDetails': SHIPPING, 'hasMerchantReturnPolicy': RETURN_POLICY, 'seller': {'@id': SITE + '/#org'}},
+            } for length, price in prices],
+        })
+    graph.append(page)
     ld = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False).replace('</', '<\\/')
     tags.append(f'<script type="application/ld+json">{ld}</script>')
     return '\n'.join(tags)
 
 
+def last_changed(src):
+    """The date a page's content last changed: today if it has unsaved edits, else its last commit."""
+    path = str(SRC / src)
+    try:
+        dirty = subprocess.run(['git', 'status', '--porcelain', '--', path], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        if not dirty:
+            d = subprocess.run(['git', 'log', '-1', '--format=%cs', '--', path], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+            if d:
+                return d
+    except OSError:
+        pass
+    return date.today().isoformat()
+
+
 def write_sitemap():
-    from datetime import date
-    today = date.today().isoformat()
-    urls = [k for k in PAGES if k not in NOINDEX]
-    prio = {'index.html': '1.0', 'half-wig.html': '0.9', 'u-part-wig.html': '0.9', 'shop.html': '0.8'}
-    body = ''.join(f'  <url><loc>{SITE}{clean_path(u[:-5])}</loc><lastmod>{today}</lastmod><priority>{prio.get(u, "0.6")}</priority></url>\n' for u in urls)
-    (ROOT / 'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}</urlset>\n')
-    (ROOT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nDisallow: /order\nDisallow: /pay\nDisallow: /test-payment\n\nSitemap: {SITE}/sitemap.xml\n')
+    rows = []
+    for out, (src, *_rest) in PAGES.items():
+        if out in NOINDEX:
+            continue
+        html = (ROOT / out).read_text()
+        photos = list(dict.fromkeys(re.findall(r'(?:src|href)="/?(assets/img/n-[a-z0-9-]+\.jpg)"', html)))[:20]
+        imgs = ''.join(f'<image:image><image:loc>{SITE}/{ph}</image:loc></image:image>' for ph in photos)
+        rows.append(f'  <url><loc>{SITE}{clean_path(out[:-5])}</loc><lastmod>{last_changed(src)}</lastmod>{imgs}</url>\n')
+    (ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+                                      'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + ''.join(rows) + '</urlset>\n')
+    # Order and payment pages carry "noindex". Search engines must be allowed to read them to see it, so nothing is blocked here.
+    (ROOT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
 
 
 def build():
     for out, (src, title, desc, active) in PAGES.items():
         body = (SRC / src).read_text()
-        html = head(title, desc) + '\n' + header(active, out == 'index.html') + '<span id="top"></span>\n' + body + footer(out)
+        html = head(title, desc, out) + '\n' + header(active, out == 'index.html') + '<span id="top"></span>\n' + body + footer(out)
         html = html.replace('</title>', f'</title>\n<link rel="canonical" href="{SITE}{clean_path(out[:-5])}">', 1)
         html = html.replace('<meta name="robots" content="noindex, nofollow">',
                             '<meta name="robots" content="' + ('noindex, nofollow' if out in NOINDEX else 'index, follow, max-image-preview:large') + '">', 1)
         html = html.replace('\n<link rel="canonical"', '\n' + seo_block(out, title, desc) + '\n<link rel="canonical"', 1)
+        if out == 'faqs.html':   # the answers in the HTML itself, not only built by JavaScript
+            body, jump = faq_html()
+            html = html.replace('<div id="faqGroups"></div>', f'<div id="faqGroups">{body}</div>', 1)
+            html = html.replace('id="faqJump"></nav>', f'id="faqJump">{jump}</nav>', 1)
         html = clean_links(html)
         if out == '404.html':   # shown for any missing address, so it needs paths from the site root
             html = re.sub(r'(?<=["\s,(])assets/', '/assets/', html)

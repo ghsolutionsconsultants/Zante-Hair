@@ -23,11 +23,11 @@
   var HAIR = ['100% virgin human hair', 'Signature kinky straight texture', '180% density', 'Pre-washed by Zante Beauty before dispatch'];
   var PRODUCTS = [
     { id: 'halfwig', type: 'Half wig', cat: 'wigs', name: 'The Zante Half Wig', short: 'Half Wig', tag: 'Bestseller', line: 'Your everyday style, without the effort.',
-      img: 'n-ph-1.jpg', alt: 'n-ph-2.jpg', optLabel: 'Length', def: 3,
+      img: 'n-ph-1-600.webp', alt: 'n-ph-2-600.webp', optLabel: 'Length', def: 3,
       opts: lens(L, [2900, 3000, 3150, 3250, 3350, 3600, 3900]),
       details: HAIR.concat(['Wear it with leave-out or a headband', 'Removable, grab-and-go styling']) },
     { id: 'upart', type: 'U-part wig', cat: 'wigs', name: 'The Zante U-Part Wig', short: 'U-Part Wig', tag: 'Natural blend', line: 'The blend you love. The freedom you need.',
-      img: 'n-pu-1.jpg', alt: 'n-pu-2.jpg', optLabel: 'Length', def: 3,
+      img: 'n-pu-1-600.webp', alt: 'n-pu-2-600.webp', optLabel: 'Length', def: 3,
       opts: lens(L, [3000, 3100, 3250, 3350, 3450, 3700, 4000]),
       details: HAIR.concat(['U-shaped leave-out opening', 'Middle or side part', 'Removable and reusable']) },
     { id: 'duo', type: 'Wig set', cat: 'wigs', est: true, name: 'The Zante Duo', short: 'Duo: Half Wig + U-Part', tag: 'Save R400', line: 'Both units, one length. Switch styles all week.',
@@ -1109,7 +1109,7 @@
   var faqList = $('#faqList');
   if (faqList) faqList.innerHTML = FAQS.slice(0, +faqList.dataset.limit || FAQS.length).map(faqItem).join('');
   var faqGroups = $('#faqGroups');
-  if (faqGroups) {
+  if (faqGroups && !faqGroups.firstElementChild) {
     var FAQ_ICON = {"hair": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m12 3.5 1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z\"/><path d=\"m18.5 15.5.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z\"/></svg>", "styling": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8.5h16v3.5H4z\"/><path d=\"M6.5 12v6M9.5 12v6M12.5 12v6M15.5 12v6M18 12v6\"/></svg>", "orders": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m12 3.5 8 4v9l-8 4-8-4v-9z\"/><path d=\"m4 7.5 8 4 8-4M12 11.5v9\"/></svg>"};
     var GROUPS = [['hair', 'Our hair'], ['styling', 'Styling and wear'], ['orders', 'Orders and seasonal drops']];
     faqGroups.innerHTML = GROUPS.map(function (g) {
@@ -1141,7 +1141,9 @@
     var el = $('#zIntro'); if (!el) return;
     var seen = false;
     try { seen = sessionStorage.getItem('zante-zi') === '1'; sessionStorage.setItem('zante-zi', '1'); } catch (e) { /* private mode */ }
-    if (seen || reduce) { el.remove(); return; }
+    var fromOtherSite = false;
+    try { fromOtherSite = !!document.referrer && new URL(document.referrer).host !== location.host; } catch (e) { /* no referrer */ }
+    if (seen || reduce || fromOtherSite) { el.remove(); return; }
     document.documentElement.classList.add('zi-on');
     var done = function () {
       if (!el.isConnected || el.classList.contains('is-out')) return;
@@ -1217,7 +1219,7 @@
         var g = t.dataset.img;
         main.classList.add('is-swap');
         setTimeout(function () {
-          src.srcset = 'assets/img/' + g + '-600.webp 600w, assets/img/' + g + '-1000.webp 1000w';
+          src.srcset = 'assets/img/' + g + '-360.webp 360w, assets/img/' + g + '-600.webp 600w, assets/img/' + g + '-1000.webp 1000w';
           main.src = 'assets/img/' + g + '.jpg'; main.alt = t.dataset.alt;
           main.classList.remove('is-swap');
         }, 160);
@@ -1252,6 +1254,8 @@
       });
     });
     $$('.lc-line').forEach(function (ln) { ln.addEventListener('click', function () { var i = lens.indexOf(+ln.dataset.len); if (i > -1) choose(i); }); });
+    var want = lens.indexOf(parseInt(new URLSearchParams(location.search).get('length'), 10));
+    if (want > -1) sel = want;
     choose(sel);
     $$('[data-pp-add]').forEach(function (btn) {
       btn.addEventListener('click', function () {
